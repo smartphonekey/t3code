@@ -39,6 +39,14 @@ CODEX_HOME=~/.codex_personal codex login
 
 To switch accounts mid-thread, pick another compatible Codex instance sharing the same **CODEX_HOME path** from the model picker.
 
+### Personal defaults and temporary sharing
+
+Sign in to T3 Connect to associate provider accounts with your identity across devices. New accounts you add or sign into become yours. For an existing server account, choose **Use as my subscription** in **Settings → Providers**. New chats prefer your available accounts; if yours has a reported usage limit, an available shared account can be selected instead. You can also choose a shared account from the model picker.
+
+Accounts you own are private until you choose **Share until weekly reset**. Sharing expires at the weekly reset reported when you enable it and does not renew; choose **Stop sharing** to revoke it sooner. If the provider does not report its weekly reset, choose an explicit expiry in web or desktop Settings. Existing unassigned server accounts keep their previous access until claimed.
+
+Access is checked before every new turn, including queued turns. A turn already running can finish after sharing expires. Changing sign-in or credential configuration stops sharing.
+
 ## Features and options
 
 - **Image generation**: Supported when your Codex version, model, and account allow it. If disabled in Codex config, add `-c features.image_generation=true` to the instance's **Launch arguments** (applies to new sessions).

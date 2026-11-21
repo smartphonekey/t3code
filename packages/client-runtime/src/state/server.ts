@@ -36,6 +36,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
+import { createSubscriptionProvidersAtom } from "./subscriptionProviders.ts";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -637,6 +638,7 @@ export const makeEnvironmentServerConfigState = Effect.fn("EnvironmentServerConf
         lastEventLoopStall: _stall,
         hostPressure: _pressure,
         serverTime: _serverTime,
+        threadOwnerUserId: _owner,
         ...cacheable
       } = config;
       if (lastPersisted !== undefined && sameCacheValue(lastPersisted, cacheable)) {
@@ -1480,9 +1482,15 @@ export function createServerEnvironmentAtoms<R, E>(
       Atom.withLabel(`environment-data:server:usage-model-filter:${environmentId}`),
     ),
   );
-  const providersValueAtom = Atom.family((environmentId: EnvironmentId) =>
+  const rawProvidersValueAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => get(configValueAtom(environmentId))?.providers ?? null).pipe(
       Atom.withLabel(`environment-data:server:providers:${environmentId}`),
+    ),
+  );
+  const providersValueAtom = Atom.family((environmentId: EnvironmentId) =>
+    createSubscriptionProvidersAtom(
+      rawProvidersValueAtom(environmentId),
+      settingsValueAtom(environmentId),
     ),
   );
   // Changes whenever what the tool list reads does: settings or the providers' skill scans.
@@ -1616,6 +1624,7 @@ export function createServerEnvironmentAtoms<R, E>(
     settingsValueAtom,
     hiddenThreadTagsAtom,
     usageModelFilterAtom,
+    rawProvidersValueAtom,
     providersValueAtom,
     /** A thread's MCP servers and skills; `enabled` reads its overrides as of the last fetch. */
     toolsList: createEnvironmentRpcQueryAtomFamily(runtime, {

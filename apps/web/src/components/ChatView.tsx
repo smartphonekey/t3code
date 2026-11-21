@@ -1,6 +1,7 @@
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useGT, useMessages, plural, part as gtPart } from "gt-react";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import {
   draftRuntimeModeLimitsInstance,
@@ -1567,7 +1568,9 @@ export default function ChatView(props: ChatViewProps) {
     activeProject?.id ?? null,
   );
   const activeThreadModelInstanceId = activeThread?.modelSelection.instanceId;
+  const subscriptionUserId = useAtomValue(managedRelaySessionAtom)?.accountId ?? null;
   const { selectedProviderEntry, requestedDriverKind } = resolveComposerProviderSelection({
+    currentUserId: subscriptionUserId,
     entries: providerInstanceEntries,
     candidateInstanceIds: [
       selectedProviderByThreadId,

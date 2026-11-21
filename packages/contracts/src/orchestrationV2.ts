@@ -562,6 +562,10 @@ export function missingWorkspacePath(message: string | null | undefined): string
 }
 
 export const OrchestrationV2AppThread = Schema.Struct({
+  /** Server-verified requester inherited by background work. */
+  billingUserId: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+  /** Account ownership is display metadata, not an authorization boundary. */
+  ownerUserId: Schema.optional(TrimmedNonEmptyString),
   ...OrchestrationV2CreationFields,
   id: ThreadId,
   projectId: ProjectId,
@@ -893,6 +897,7 @@ export const OrchestrationV2RunOutput = Schema.Struct({
 export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
 
 export const OrchestrationV2Run = Schema.Struct({
+  requesterUserId: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   id: RunId,
   threadId: ThreadId,
   ordinal: PositiveInt,
@@ -2521,6 +2526,8 @@ export type OrchestrationV2LatestVisibleMessageSummary =
   typeof OrchestrationV2LatestVisibleMessageSummary.Type;
 
 export const OrchestrationV2ThreadShell = Schema.Struct({
+  /** Account ownership is display metadata, not an authorization boundary. */
+  ownerUserId: Schema.optional(TrimmedNonEmptyString),
   ...OrchestrationV2CreationFields,
   id: ThreadId,
   projectId: ProjectId,
@@ -3446,6 +3453,7 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("thread.create"),
+    ownerUserId: Schema.optional(TrimmedNonEmptyString),
     ...OrchestrationV2CreationFields,
     commandId: CommandId,
     threadId: ThreadId,
@@ -3909,6 +3917,7 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("thread.fork"),
+    ownerUserId: Schema.optional(TrimmedNonEmptyString),
     ...OrchestrationV2CreationFields,
     commandId: CommandId,
     sourceThreadId: ThreadId,
@@ -4361,6 +4370,8 @@ export const OrchestrationV2ArchivedShellSnapshot = Schema.Struct({
 export type OrchestrationV2ArchivedShellSnapshot = typeof OrchestrationV2ArchivedShellSnapshot.Type;
 
 export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
+  /** Account ownership is display metadata, not an authorization boundary. */
+  ownerUserId: Schema.optional(TrimmedNonEmptyString),
   commandId: CommandId,
   creationSource: Schema.optional(OrchestrationV2CreationSource),
   threadId: Schema.optional(ThreadId),

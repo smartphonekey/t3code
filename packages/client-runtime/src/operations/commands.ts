@@ -41,6 +41,7 @@ import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
+import { CloudSession } from "../platform/capabilities.ts";
 
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import {
@@ -311,6 +312,12 @@ const allocateCommandId = Effect.fn("EnvironmentCommands.allocateCommandId")(fun
   return CommandId.make(yield* random.uuidV4());
 });
 
+const currentThreadOwner = Effect.gen(function* () {
+  const session = yield* Effect.serviceOption(CloudSession);
+  const identity = Option.isSome(session) ? yield* session.value.identity : Option.none();
+  return Option.isSome(identity) ? { ownerUserId: identity.value.accountId } : {};
+});
+
 const CommandDispatchObserver = Context.Reference<((session: RpcSession) => void) | undefined>(
   "EnvironmentCommands/DispatchObserver",
   { defaultValue: () => undefined },
@@ -331,7 +338,11 @@ export function withCommandDispatch<A, E, R, D>(
   });
 }
 
-const dispatch = Effect.fnUntraced(function* (command: OrchestrationV2Command) {
+const dispatch = Effect.fnUntraced(function* (input: OrchestrationV2Command) {
+  const command =
+    input.type === "thread.create" || input.type === "thread.fork"
+      ? { ...input, ...(yield* currentThreadOwner) }
+      : input;
   const observe = yield* CommandDispatchObserver;
   if (observe === undefined)
     return yield* request(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, command);
@@ -866,6 +877,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
                 : { branch: bootstrap.branch }),
             };
     const launch = request(ORCHESTRATION_V2_WS_METHODS.launchThread, {
+      ...(yield* currentThreadOwner),
       commandId,
       creationSource: input.creationSource ?? "web",
       threadId: input.threadId,
