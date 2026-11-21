@@ -27,6 +27,7 @@ const createdProject = {
   _tag: "Success",
   value: { projectId: "project-created", workspaceRoot: "/workspace/new-project" },
 } as const;
+import { SourceControlProviderKind } from "@t3tools/contracts";
 
 const scopes = vi.hoisted(() => ({
   denied: undefined as string | undefined,
@@ -119,8 +120,12 @@ vi.mock("../state/use-atom-command", () => ({
 }));
 vi.mock("../state/use-atom-query-runner", () => ({
   // Doubles as the add-project folder scan, which finds nothing to track.
+  // The fork's repository search replaces the lookup, so both answer from one mock.
   useAtomQueryRunner: (family: unknown) =>
-    family === sourceControlEnvironment.repository ? scopes.lookupRepository : scopes.browse,
+    family === sourceControlEnvironment.repository ||
+    family === sourceControlEnvironment.searchRepositories
+      ? scopes.lookupRepository
+      : scopes.browse,
 }));
 vi.mock("../state/environments", async (original) => ({
   ...(await original<typeof import("../state/environments")>()),
@@ -668,4 +673,40 @@ it("looks up a corrected repository name after the pending reply for the old one
   expect(scopes.lookupRepository).toHaveBeenLastCalledWith(
     expect.objectContaining({ input: { provider: "github", repository: "example/corrected" } }),
   );
+});
+
+it("selects an organization repository with the keyboard and shows a no-results message", async () => {
+  setup(undefined, githubAvailable);
+  scopes.lookupRepository
+    .mockReset()
+    .mockImplementation(async (target: { input: { repository?: string } }) =>
+      AsyncResult.success(
+        target.input.repository === "t3"
+          ? [
+              {
+                provider: SourceControlProviderKind.make("github"),
+                nameWithOwner: "smartphonekey/t3code",
+                url: "https://github.com/smartphonekey/t3code",
+                sshUrl: "git@github.com:smartphonekey/t3code.git",
+              },
+            ]
+          : [],
+      ),
+    );
+  await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+  await act(() => openCommandPalette({ open: "add-project" }));
+  await page.getByText("GitHub repository", { exact: true }).click();
+  const input = () => page.getByRole("combobox");
+  await input().fill("missing-repository");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByText("No repositories found.", { exact: true })).toBeVisible();
+  await expect.element(input()).toHaveValue("missing-repository");
+  await input().fill("t3");
+  await expect
+    .element(page.getByText("No repositories found.", { exact: true }))
+    .not.toBeInTheDocument();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("option", { name: /smartphonekey\/t3code/ })).toBeVisible();
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await expect.element(input()).toHaveValue("/workspace/t3code");
 });

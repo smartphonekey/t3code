@@ -25,7 +25,6 @@ import {
   getNewProjectPublishTarget,
   getNewProjectPublishTargets,
   getNewProjectRepository,
-  githubIncompleteOwnerRepositoryMessage,
   defaultHostCloneUrl,
   normalizePastedCloneUrl,
   parseAddProjectRemoteSource,
@@ -59,6 +58,7 @@ import {
   CommandId,
   type EnvironmentId,
   type EnvironmentMachineKind,
+  type SourceControlRepositoryInfo,
   ProjectId,
   type ScopedThreadRef,
   type TurnItemId,
@@ -73,7 +73,7 @@ import {
   type ParamListBase,
 } from "@react-navigation/native";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { msg, useGT, useMessages } from "gt-react-native";
+import { msg, T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -965,7 +965,7 @@ export function AddProjectRepositoryScreen(props: {
   readonly environmentId?: string | string[];
   readonly source?: string | string[];
 }) {
-  const lookupRepositoryQuery = useAtomQueryRunner(sourceControlEnvironment.repository, {
+  const lookupRepositoryQuery = useAtomQueryRunner(sourceControlEnvironment.searchRepositories, {
     reportFailure: false,
   });
   const navigation = useNavigation();
@@ -978,6 +978,21 @@ export function AddProjectRepositoryScreen(props: {
   const pendingLookup = useRef<AbortController | null>(null);
   const gt = useGT();
   const messages = useMessages();
+  const [repositories, setRepositories] =
+    useState<ReadonlyArray<SourceControlRepositoryInfo> | null>(null);
+
+  const selectRepository = (repository: SourceControlRepositoryInfo) => {
+    if (!environment) return;
+    navigation.dispatch(
+      StackActions.push("AddProjectDestination", {
+        environmentId: environment.environmentId,
+        source,
+        remoteUrl: getDefaultCloneUrl(repository),
+        repositoryTitle: repository.nameWithOwner,
+        repositoryName: getCloneDirectoryName(repository.nameWithOwner),
+      }),
+    );
+  };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the repository lookup when its screen unmounts
   useEffect(() => () => pendingLookup.current?.abort(), []);
@@ -988,21 +1003,15 @@ export function AddProjectRepositoryScreen(props: {
     pendingLookup.current?.abort();
     pendingLookup.current = null;
     setIsSubmitting(false);
+    setRepositories(null);
+    setError(null);
   };
 
   const lookupRepository = async () => {
     if (!environment || repositoryInput.trim().length === 0 || pendingLookup.current) return;
     if (!isActiveRoute(navigation, originRoute)) return;
-    const incompleteOwnerMessage = githubIncompleteOwnerRepositoryMessage(
-      source,
-      repositoryInput,
-      m,
-    );
-    if (incompleteOwnerMessage) {
-      setError(incompleteOwnerMessage);
-      return;
-    }
     setError(null);
+    setRepositories(null);
     setIsSubmitting(true);
     const provider = addProjectRemoteSourceProvider(source);
     if (!provider) {
@@ -1038,17 +1047,10 @@ export function AddProjectRepositoryScreen(props: {
     if (!isActiveRoute(navigation, originRoute)) return;
     if (AsyncResult.isFailure(result)) {
       setError(errorMessage(Cause.squash(result.cause)));
+    } else if (provider !== "github" && result.value.length === 1) {
+      selectRepository(result.value[0]!);
     } else {
-      const repository = result.value;
-      navigation.dispatch(
-        StackActions.push("AddProjectDestination", {
-          environmentId: environment.environmentId,
-          source,
-          remoteUrl: getDefaultCloneUrl(repository),
-          repositoryTitle: repository.nameWithOwner,
-          repositoryName: getCloneDirectoryName(repository.nameWithOwner),
-        }),
-      );
+      setRepositories(result.value);
     }
   };
 
@@ -1074,11 +1076,25 @@ export function AddProjectRepositoryScreen(props: {
             onSubmitEditing={() => void lookupRepository()}
           />
           <PrimaryActionButton
-            label={source === "url" ? gt`Continue` : gt`Lookup repository`}
+            label={source === "url" ? gt`Continue` : gt`Search repositories`}
             disabled={isSubmitting || repositoryInput.trim().length === 0}
             onPress={() => void lookupRepository()}
             loading={isSubmitting}
           />
+          {repositories?.length === 0 ? (
+            <Text className="px-4 py-3 text-sm text-foreground-muted">
+              <T>No repositories found.</T>
+            </Text>
+          ) : (
+            repositories?.map((repository) => (
+              <NavigationRow
+                key={repository.url}
+                title={repository.nameWithOwner}
+                subtitle={repository.url}
+                onPress={() => selectRepository(repository)}
+              />
+            ))
+          )}
         </>
       ) : (
         <EmptyEnvironmentState />

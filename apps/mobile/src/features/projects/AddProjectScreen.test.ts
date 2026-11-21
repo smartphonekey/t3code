@@ -260,12 +260,15 @@ it.each([
 ])(
   "ignores a pending repository reply after $name",
   async ({ repeatSubmit, unmount, changeParams, replaceBeforeSubmit, edit }) => {
-    const repository = AsyncResult.success({
-      provider: "github",
-      nameWithOwner: "example/slow",
-      url: "https://github.com/example/slow",
-      sshUrl: "git@github.com:example/slow.git",
-    });
+    // The fork's repository search answers with a list.
+    const repository = AsyncResult.success([
+      {
+        provider: "github",
+        nameWithOwner: "example/slow",
+        url: "https://github.com/example/slow",
+        sshUrl: "git@github.com:example/slow.git",
+      },
+    ]);
     const lookup = Promise.withResolvers<typeof repository>();
     const duplicateLookup = Promise.withResolvers<typeof repository>();
     state.lookupRepository
@@ -312,7 +315,7 @@ it.each([
     mountedRoots.push(root);
     await act(() => root.render(createElement(RepositoryScreen)));
     await act(() => withRepositoryInput(screen, (input) => input.onChangeText("example/slow")));
-    const submit = findAction(screen, "Lookup repository");
+    const submit = findAction(screen, "Search repositories");
     if (!submit) throw new Error("Repository lookup action missing");
     try {
       if (replaceBeforeSubmit) flow.setParams({ source: "gitlab" });
@@ -345,7 +348,7 @@ it.each([
       expect(state.dispatch).not.toHaveBeenCalled();
       expect(state.lookupRepository).toHaveBeenCalledTimes(replaceBeforeSubmit ? 0 : 1);
       if (edit) {
-        const submitCorrected = findAction(screen, "Lookup repository");
+        const submitCorrected = findAction(screen, "Search repositories");
         expect(submitCorrected).not.toBeNull();
         await act(async () => {
           await submitCorrected?.();
