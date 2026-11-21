@@ -110,6 +110,7 @@ import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
 import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
 import { installAppUpdateChecks } from "./features/updates/app-updates";
 import { perfProbe } from "./features/development/perf-probe-hooks";
+import { CloudflareAccessLoginCoordinator } from "./features/cloudflareAccess/CloudflareAccessLoginCoordinator";
 
 import "../global.css";
 
@@ -312,6 +313,7 @@ function AppContent() {
       >
         <KeyboardProvider statusBarTranslucent>
           <SafeAreaProvider>
+            <CloudflareAccessLoginCoordinator />
             <StatusBar barStyle={themeAppearance === "dark" ? "light-content" : "dark-content"} />
             {/* native-stack needs the theme's dark flag to select dark native headers. */}
             <GlobalVoiceInputControl>
