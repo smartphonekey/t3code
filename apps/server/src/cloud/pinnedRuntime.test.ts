@@ -14,6 +14,7 @@ import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { cliReleaseIndexPageUrl } from "@t3tools/shared/cliRelease";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ProcessRunner from "../processRunner.ts";
@@ -620,10 +621,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
           accept: request.headers.accept,
           authorization: request.headers.authorization,
         });
-        if (
-          request.url ===
-          "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=1"
-        ) {
+        if (request.url === cliReleaseIndexPageUrl(1)) {
           return Effect.succeed(
             HttpClientResponse.fromWeb(
               request,
@@ -671,7 +669,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       assert.equal(paths.entryPath, path.join(paths.versionDir, "t3"));
       assert.deepEqual(requests, [
         {
-          url: "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=1",
+          url: cliReleaseIndexPageUrl(1),
           accept: "application/vnd.github+json",
           authorization: "Bearer gh-secret",
         },
